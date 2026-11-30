@@ -81,6 +81,7 @@ async function garantirUsuario(){
   function ocupacaoConflita(snapshot,inicio,duracao,ignorarId=null){
     if(!snapshot?.exists||snapshot.id===ignorarId)return false;
     const ocupacao=snapshot.data()||{};
+    if(ocupacao.liberada===true)return false;
     const inicioOcupado=minutos(String(ocupacao.hora||'').slice(0,5));
     const duracaoOcupada=Number(ocupacao.duracao_minutos||30);
     return inicio<inicioOcupado+duracaoOcupada&&inicio+duracao>inicioOcupado;
@@ -133,7 +134,7 @@ async function garantirUsuario(){
       // A coleção ocupacoes é pública e não contém dados pessoais.
       // Ela é a fonte correta para esconder horários de TODOS os clientes.
       const snap=await db.collection('ocupacoes').where('data','==',data).where('barbeiro_id','==',barbeiro).get();
-      return snap.docs.map(doc=>doc.data())
+      return snap.docs.map(doc=>doc.data()).filter(item=>item.liberada!==true)
         .map(item=>({inicio:minutos(String(item.hora||'').slice(0,5)),duracao:Number(item.duracao_minutos||30)}))
         .filter(item=>Number.isFinite(item.inicio));
     }catch(e){console.error('Consulta pública de ocupações indisponível',e);throw new Error('AGENDA_INDISPONIVEL')}
@@ -372,7 +373,10 @@ async function salvarNovoAgendamento(d){
     const [agendamentoExato,ocupacaoExata]=leituras;
     const ocupacoesPossiveis=leituras.slice(2);
 
-    if(agendamentoExato.exists||ocupacaoExata.exists){
+    const dadoAgendamento=agendamentoExato.exists?(agendamentoExato.data()||{}):{};
+    const agendamentoAtivo=agendamentoExato.exists&&!['cancelado','finalizado'].includes(String(dadoAgendamento.status||'').toLowerCase());
+    const ocupacaoAtiva=ocupacaoExata.exists&&(ocupacaoExata.data()||{}).liberada!==true;
+    if(agendamentoAtivo||ocupacaoAtiva){
       throw new Error('HORARIO_OCUPADO');
     }
 
@@ -408,6 +412,7 @@ async function salvarNovoAgendamento(d){
       barbeiro_id:d.barbeiro,
       duracao_minutos:duracao,
       owner_uid:usuarioAtual.uid,
+      liberada:false,
       criado_em:criadoEm
     });
   });
@@ -434,12 +439,12 @@ async function alterarAgendamento(antigo,d){
     const [agendamentoAntigo,ocupacaoNova]=leituras;
     const ocupacoesPossiveis=leituras.slice(2);
     if(!agendamentoAntigo.exists)throw new Error('AGENDAMENTO_NAO_ENCONTRADO');
-    if(novoId!==antigo.id&&ocupacaoNova.exists)throw new Error('HORARIO_OCUPADO');
+    if(novoId!==antigo.id&&ocupacaoNova.exists&&(ocupacaoNova.data()||{}).liberada!==true)throw new Error('HORARIO_OCUPADO');
     const conflito=ocupacoesPossiveis.some(snapshot=>ocupacaoConflita(snapshot,inicio,duracao,antigo.id));
     if(conflito)throw new Error('HORARIO_OCUPADO');
     const timestamp=firebase.firestore.FieldValue.serverTimestamp();
     const dados={nome:d.nome,telefone:telefoneLimpo(d.telefone),servico_id:d.servico,servico_nome:nomeServico,duracao_minutos:duracao,barbeiro_id:d.barbeiro,data:d.data,hora:d.hora,hora_solicitada:d.hora,observacao,status:'pendente',atualizado_em:timestamp,valor:planoAtual?(visitaAtual===1?Number(planoAtual.valor):0):Number(s?.valor||0),owner_uid:usuarioAtual.uid};
-    const ocupacao={agendamento_id:novoId,data:d.data,hora:d.hora,barbeiro_id:d.barbeiro,duracao_minutos:duracao,owner_uid:usuarioAtual.uid,atualizado_em:timestamp};
+    const ocupacao={agendamento_id:novoId,data:d.data,hora:d.hora,barbeiro_id:d.barbeiro,duracao_minutos:duracao,owner_uid:usuarioAtual.uid,liberada:false,atualizado_em:timestamp};
     if(novoId===antigo.id){transaction.update(refAntigo,dados);transaction.set(refOcupacaoAntiga,{...ocupacao,criado_em:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});return;}
     transaction.set(refNovo,{...dados,criado_em:antigo.criado_em||timestamp});transaction.set(refOcupacaoNova,{...ocupacao,criado_em:timestamp});transaction.delete(refAntigo);transaction.delete(refOcupacaoAntiga);
   });
