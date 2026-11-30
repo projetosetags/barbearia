@@ -24,34 +24,49 @@ async function consultarPeriodo(ini,fim){let q=db.collection('agendamentos').whe
 async function consultarTodosProximos(ini=hoje()){const snap=await db.collection('agendamentos').where('data','>=',ini).get();return snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!['finalizado','cancelado'].includes(String(x.status||'').toLowerCase())).sort((a,b)=>`${a.data} ${a.hora}`.localeCompare(`${b.data} ${b.hora}`))}
 async function sincronizarOcupacoesExistentes(){
   try{
-    const snap=await db.collection('agendamentos').get();
-    const ativos=snap.docs
+    const [agendamentosSnap,ocupacoesSnap]=await Promise.all([
+      db.collection('agendamentos').get(),
+      db.collection('ocupacoes').get()
+    ]);
+    const ativos=agendamentosSnap.docs
       .map(d=>({id:d.id,...d.data()}))
       .filter(x=>!['cancelado','finalizado'].includes(String(x.status||'pendente').toLowerCase()))
       .filter(x=>x.data&&String(x.hora||x.hora_solicitada||'').slice(0,5));
-    if(!ativos.length)return 0;
-    let total=0;
-    for(let i=0;i<ativos.length;i+=400){
-      const lote=ativos.slice(i,i+400);
-      const batch=db.batch();
-      lote.forEach(x=>{
-        const hora=String(x.hora||x.hora_solicitada||'').slice(0,5);
-        const ref=db.collection('ocupacoes').doc(x.id);
-        batch.set(ref,{
+    const ativosPorId=new Map(ativos.map(x=>[x.id,x]));
+    const alteracoes=[];
+    ocupacoesSnap.docs.forEach(doc=>{
+      const ocupacao=doc.data()||{};
+      const agendamento=ativosPorId.get(doc.id);
+      const hora=String(agendamento?.hora||agendamento?.hora_solicitada||'').slice(0,5);
+      const barbeiro=agendamento?.barbeiro_id||'leandro-david';
+      const corresponde=agendamento&&String(ocupacao.data||'')===String(agendamento.data)&&String(ocupacao.hora||'').slice(0,5)===hora&&(ocupacao.barbeiro_id||'leandro-david')===barbeiro;
+      if(!corresponde&&ocupacao.liberada!==true){
+        alteracoes.push({ref:doc.ref,dados:{liberada:true,liberada_em:firebase.firestore.FieldValue.serverTimestamp(),sincronizado_em:firebase.firestore.FieldValue.serverTimestamp()}});
+      }
+    });
+    ativos.forEach(x=>{
+      const hora=String(x.hora||x.hora_solicitada||'').slice(0,5);
+      alteracoes.push({
+        ref:db.collection('ocupacoes').doc(x.id),
+        dados:{
           agendamento_id:x.id,
           data:x.data,
           hora,
           barbeiro_id:x.barbeiro_id||'leandro-david',
           duracao_minutos:Number(x.duracao_minutos||30),
           owner_uid:x.owner_uid||auth.currentUser?.uid||'',
+          liberada:false,
           sincronizado_em:firebase.firestore.FieldValue.serverTimestamp()
-        },{merge:true});
+        }
       });
+    });
+    for(let i=0;i<alteracoes.length;i+=400){
+      const batch=db.batch();
+      alteracoes.slice(i,i+400).forEach(x=>batch.set(x.ref,x.dados,{merge:true}));
       await batch.commit();
-      total+=lote.length;
     }
-    return total;
-  }catch(e){console.error('Falha ao sincronizar ocupações',e);return -1}
+    return ativos.length;
+  }catch(e){console.error('Falha ao reconciliar ocupações',e);return -1}
 }
 function renderKPIs(itens){$('kpiTotal').textContent=itens.length;$('kpiPendentes').textContent=itens.filter(x=>!['finalizado','cancelado'].includes(x.status)).length;$('kpiFinalizados').textContent=itens.filter(x=>x.status==='finalizado').length;$('kpiReceita').textContent=moeda(itens.filter(x=>x.status==='finalizado').reduce((s,x)=>s+valorAgendamento(x),0))}
 function planoDoAgendamento(x){return planosMensais.find(p=>p.id===x?.mensalista_plano_id)||planosMensais.find(p=>String(x?.servico_nome||'').includes(p.nome)||String(x?.observacao||'').includes(p.nome))||null}
