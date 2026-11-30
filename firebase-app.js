@@ -28,6 +28,7 @@ async function garantirUsuario(){
   let barbeiros = [];
   let planoSelecionado = null;
   let pararDeOuvirOcupacoes = null;
+  let versaoGeracaoHorarios = 0;
 
   const hoje = () => new Intl.DateTimeFormat('en-CA', {timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const moeda = v => Number(v || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -135,33 +136,66 @@ async function garantirUsuario(){
       return snap.docs.map(doc=>doc.data())
         .map(item=>({inicio:minutos(String(item.hora||'').slice(0,5)),duracao:Number(item.duracao_minutos||30)}))
         .filter(item=>Number.isFinite(item.inicio));
-    }catch(e){console.warn('Consulta pública de ocupações indisponível',e);return []}
+    }catch(e){console.error('Consulta pública de ocupações indisponível',e);throw new Error('AGENDA_INDISPONIVEL')}
   }
 
   async function gerarHorarios(){
-    const select=$('horaSolicitada');if(!select)return;
-    const data=$('dataAgendamento')?.value;if(!data){select.innerHTML='<option value="">Escolha uma data</option>';return}
-    let agendaDia=cfg.horariosSemana?.[diaSemana(data)];
-    try{const esp=await db.collection('horarios_especiais').doc(data).get();if(esp.exists){const x=esp.data()||{};if(x.ativo===true&&x.fechado===true)agendaDia=null;else if(x.ativo===true&&/^\\d{2}:\\d{2}$/.test(x.inicio||'')&&/^\\d{2}:\\d{2}$/.test(x.fim||'')&&minutos(x.fim)>minutos(x.inicio))agendaDia={inicio:x.inicio,fim:x.fim}}}catch(e){console.warn('Horário especial indisponível',e)}
-    if(!agendaDia){select.innerHTML='<option value="">Fechado neste dia</option>';return}
-    const ocupados=await agendamentosOcupados();
-    let bloqueios=[...(cfg.bloqueiosPadrao?.[diaSemana(data)]||[])];try{const bs=await db.collection('bloqueios').where('data','==',data).get();bloqueios.push(...bs.docs.map(d=>d.data()).filter(x=>!x.barbeiro_id||x.barbeiro_id===$('barbeiroSelect')?.value))}catch(e){console.warn('Bloqueios indisponíveis',e)}
-    try{const lib=await db.collection('liberacoes').doc(data).get();if(lib.exists){const ls=lib.data().periodos||[];bloqueios=bloqueios.filter(b=>!ls.some(l=>minutos(l.inicio)<=minutos(b.inicio)&&minutos(l.fim)>=minutos(b.fim)))}}catch(e){console.warn('Liberações indisponíveis',e)}
-    const inicio=minutos(agendaDia.inicio),fim=minutos(agendaDia.fim),intervalo=Number(cfg.intervalo||30),duracao=Number(servicoAtual()?.duracao_minutos||30),agora=new Date(),horarios=[];
-    for(let m=inicio;m+duracao<=fim;m+=intervalo){
-      const h=horaTexto(m);
-      const conflita=ocupados.some(o=>m<o.inicio+o.duracao && m+duracao>o.inicio);
-      const bloqueado=bloqueios.some(b=>m<minutos(b.fim) && m+duracao>minutos(b.inicio));
-      if(conflita||bloqueado)continue;
-      if(data===hoje()){
-        const alvo=new Date();alvo.setHours(Math.floor(m/60),m%60,0,0);
-        if(alvo.getTime()<agora.getTime()+20*60000)continue;
+    const versao=++versaoGeracaoHorarios;
+    const atual=()=>versao===versaoGeracaoHorarios;
+    const select=$('horaSolicitada');
+    if(!select)return;
+    select.disabled=true;
+    select.innerHTML='<option value="">Consultando horários...</option>';
+    try{
+      const data=$('dataAgendamento')?.value;
+      if(!data){if(atual())select.innerHTML='<option value="">Escolha uma data</option>';return}
+      let agendaDia=cfg.horariosSemana?.[diaSemana(data)];
+      try{
+        const esp=await db.collection('horarios_especiais').doc(data).get();
+        if(esp.exists){
+          const x=esp.data()||{};
+          if(x.ativo===true&&x.fechado===true)agendaDia=null;
+          else if(x.ativo===true&&/^\\d{2}:\\d{2}$/.test(x.inicio||'')&&/^\\d{2}:\\d{2}$/.test(x.fim||'')&&minutos(x.fim)>minutos(x.inicio))agendaDia={inicio:x.inicio,fim:x.fim};
+        }
+      }catch(e){console.warn('Horário especial indisponível',e)}
+      if(!atual())return;
+      if(!agendaDia){select.innerHTML='<option value="">Fechado neste dia</option>';return}
+      const ocupados=await agendamentosOcupados();
+      if(!atual())return;
+      let bloqueios=[...(cfg.bloqueiosPadrao?.[diaSemana(data)]||[])];
+      try{
+        const bs=await db.collection('bloqueios').where('data','==',data).get();
+        bloqueios.push(...bs.docs.map(d=>d.data()).filter(x=>!x.barbeiro_id||x.barbeiro_id===$('barbeiroSelect')?.value));
+      }catch(e){console.warn('Bloqueios indisponíveis',e)}
+      if(!atual())return;
+      try{
+        const lib=await db.collection('liberacoes').doc(data).get();
+        if(lib.exists){const ls=lib.data().periodos||[];bloqueios=bloqueios.filter(b=>!ls.some(l=>minutos(l.inicio)<=minutos(b.inicio)&&minutos(l.fim)>=minutos(b.fim)))}
+      }catch(e){console.warn('Liberações indisponíveis',e)}
+      if(!atual())return;
+      const inicio=minutos(agendaDia.inicio),fim=minutos(agendaDia.fim),intervalo=Number(cfg.intervalo||30),duracao=Number(servicoAtual()?.duracao_minutos||30),agora=new Date(),horarios=[];
+      for(let m=inicio;m+duracao<=fim;m+=intervalo){
+        const h=horaTexto(m);
+        const conflita=ocupados.some(o=>m<o.inicio+o.duracao&&m+duracao>o.inicio);
+        const bloqueado=bloqueios.some(b=>m<minutos(b.fim)&&m+duracao>minutos(b.inicio));
+        if(conflita||bloqueado)continue;
+        if(data===hoje()){
+          const alvo=new Date();alvo.setHours(Math.floor(m/60),m%60,0,0);
+          if(alvo.getTime()<agora.getTime()+20*60000)continue;
+        }
+        horarios.push(h);
       }
-      horarios.push(h);
+      if(atual())select.innerHTML=horarios.length?horarios.map(h=>`<option value="${h}">${h}</option>`).join(''):'<option value="">Sem horários disponíveis</option>';
+    }catch(e){
+      console.error('Não foi possível consultar a agenda',e);
+      if(atual()){
+        select.innerHTML='<option value="">Agenda indisponível; altere a data e tente novamente</option>';
+        mostrarMensagem('Não foi possível consultar os horários com segurança. Verifique a conexão e tente novamente.','erro');
+      }
+    }finally{
+      if(atual())select.disabled=false;
     }
-    select.innerHTML=horarios.length?horarios.map(h=>`<option value="${h}">${h}</option>`).join(''):'<option value="">Sem horários disponíveis</option>';
   }
-
   function mensagemWhatsApp(d){
     const s=servicos.find(x=>String(x.id)===String(d.servico));const b=barbeiros.find(x=>String(x.id)===String(d.barbeiro));
     return [`Olá! Meu agendamento na ${cfg.nome} foi registrado.`,``,`Cliente: ${d.nome}`,`WhatsApp: ${d.telefone}`,`Serviço: ${s?.nome||d.servico}`,d.plano?`Plano mensal: ${d.plano.nome} • Visita ${String(d.planoVisita||1).padStart(2,'0')} • ${moeda(Number(d.planoVisita||1)===1?d.plano.valor:0)} neste atendimento`:'',`Barbeiro: ${b?.nome||d.barbeiro}`,`Data: ${d.data.split('-').reverse().join('/')}`,`Horário: ${d.hora}`,d.obs?`Observação: ${d.obs}`:'',``,`Horário reservado automaticamente pelo sistema.`].filter(Boolean).join('\\n');
