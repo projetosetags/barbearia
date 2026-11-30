@@ -13,7 +13,7 @@ const hoje=()=>iso(new Date());
 const esc=v=>String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
 function mensagem(txt,tipo='warn'){const e=$('loginMsg');if(e){e.textContent=txt;e.className=`msg ${tipo}`}}
 function iniciar(){try{if(!firebase.apps.length)firebase.initializeApp(window.FB_CONFIG);auth=firebase.auth();db=firebase.firestore();return true}catch(e){console.error(e);return false}}
-function emailDoUsuario(v){const u=String(v||'').trim();return !u.includes('@')&&u.toLowerCase()==='leandro'?EMAIL_LEANDRO:u.toLowerCase()}
+function emailDoUsuario(v){const u=String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();const alias=u.replace(/[^a-z0-9]/g,'');return !u.includes('@')&&['leandro','leandrodavid'].includes(alias)?EMAIL_LEANDRO:u}
 function autorizado(v){return ADMINS.includes(String(v||'').toLowerCase())}
 function addDias(data,n){const d=new Date(data+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)}
 function periodoSemana(){const d=new Date();const day=d.getDay();const delta=day===0?-6:1-day;const ini=new Date(d);ini.setDate(d.getDate()+delta);return[iso(ini),iso(new Date(ini.getFullYear(),ini.getMonth(),ini.getDate()+6))]}
