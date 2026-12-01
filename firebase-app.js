@@ -365,18 +365,17 @@ async function salvarNovoAgendamento(d){
   );
 
   await db.runTransaction(async transaction => {
+    // A coleção agendamentos contém dados pessoais e pode ter leitura restrita
+    // nas regras do Firestore. A ocupação pública é o bloqueio atômico do horário.
     const leituras=await Promise.all([
-      transaction.get(refAgendamento),
       transaction.get(refOcupacao),
       ...refsConflito.map(ref=>transaction.get(ref))
     ]);
-    const [agendamentoExato,ocupacaoExata]=leituras;
-    const ocupacoesPossiveis=leituras.slice(2);
+    const [ocupacaoExata]=leituras;
+    const ocupacoesPossiveis=leituras.slice(1);
 
-    const dadoAgendamento=agendamentoExato.exists?(agendamentoExato.data()||{}):{};
-    const agendamentoAtivo=agendamentoExato.exists&&!['cancelado','finalizado'].includes(String(dadoAgendamento.status||'').toLowerCase());
     const ocupacaoAtiva=ocupacaoExata.exists&&(ocupacaoExata.data()||{}).liberada!==true;
-    if(agendamentoAtivo||ocupacaoAtiva){
+    if(ocupacaoAtiva){
       throw new Error('HORARIO_OCUPADO');
     }
 
