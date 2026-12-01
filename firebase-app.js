@@ -217,29 +217,39 @@ async function garantirUsuario(){
 async function buscarAgendamentoDoCliente(data, telefone){
   await garantirUsuario();
 
-  const snap = await db
-    .collection('agendamentos')
-    .where('owner_uid','==',usuarioAtual.uid)
-    .where('data','==',data)
-    .get();
+  try{
+    const snap = await db
+      .collection('agendamentos')
+      .where('owner_uid','==',usuarioAtual.uid)
+      .where('data','==',data)
+      .get();
 
-  const ativos = snap.docs
-    .map(doc => ({id:doc.id,...doc.data()}))
-    .filter(item =>
-      !['cancelado','finalizado'].includes(
-        String(item.status || '').toLowerCase()
+    const ativos = snap.docs
+      .map(doc => ({id:doc.id,...doc.data()}))
+      .filter(item =>
+        !['cancelado','finalizado'].includes(
+          String(item.status || '').toLowerCase()
+        )
+      );
+
+    if(!ativos.length) return null;
+
+    ativos.sort((a,b)=>
+      String(a.hora || '').localeCompare(
+        String(b.hora || '')
       )
     );
 
-  if(!ativos.length) return null;
-
-  ativos.sort((a,b)=>
-    String(a.hora || '').localeCompare(
-      String(b.hora || '')
-    )
-  );
-
-  return ativos[0];
+    return ativos[0];
+  }catch(err){
+    // Regras podem impedir leitura de dados pessoais pelo cliente.
+    // O horário ainda é protegido atomicamente pela coleção pública ocupacoes.
+    if(err?.code==='permission-denied'){
+      console.warn('Consulta do próprio agendamento bloqueada; seguindo pela trava pública de ocupações.');
+      return null;
+    }
+    throw err;
+  }
 }
 
 function aindaPodeAlterar(agendamento){
