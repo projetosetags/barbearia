@@ -91,7 +91,11 @@ async function garantirUsuario(){
     const s=servicos.find(x=>String(x.id)===String(id));
     if(!s)return;
     $('servicoSelect').value=s.id;
-    document.querySelectorAll('.service-card').forEach(card=>card.classList.toggle('selected',card.dataset.service===s.id));
+    document.querySelectorAll('.service-card').forEach(card=>{
+      const selected=card.dataset.service===String(s.id);
+      card.classList.toggle('selected',selected);
+      card.setAttribute('aria-pressed',String(selected));
+    });
     const escolhido=$('servicoEscolhido');
     if(escolhido)escolhido.textContent=`${s.nome} • ${s.duracao_minutos} min • ${moeda(s.valor)}`;
     mostrarMensagem('','ok');

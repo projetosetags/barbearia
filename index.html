@@ -28,13 +28,13 @@
   <link
     rel="icon"
     href="apple-touch-icon.png?v=83"
-    type="image/jpeg"
+    type="image/png"
   >
 
   <link
     rel="shortcut icon"
     href="apple-touch-icon.png?v=83"
-    type="image/jpeg"
+    type="image/png"
   >
 
   <!-- COMPARTILHAMENTO -->
@@ -51,7 +51,7 @@
   <!-- ESTILOS -->
   <link rel="stylesheet" href="novo-style.css?v=78">
   <link rel="stylesheet" href="services.css?v=78">
-  <link rel="stylesheet" href="client-brand.css?v=78">
+  <link rel="stylesheet" href="client-brand.css?v=86">
 
   <link
     rel="stylesheet"
@@ -65,6 +65,7 @@
 </head>
 
 <body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 
 <header class="topbar wrap">
 
@@ -95,7 +96,7 @@
 </header>
 
 
-<main class="wrap compact-main">
+<main class="wrap compact-main" id="conteudo">
 
   <!-- DESTAQUE -->
   <section class="hero compact-hero">
@@ -104,14 +105,13 @@
       <span class="tag">AGENDAMENTO ONLINE</span>
 
       <h1>
-        Escolha.<br>
-        <em>Toque. Agende.</em>
+        Seu próximo corte, <em>no seu horário.</em>
       </h1>
 
       <p>
-        Toque em um serviço e finalize seu horário
-        em poucos segundos.
+        Confira os serviços e escolha um horário disponível.
       </p>
+      <a class="hero-cta" href="#servicos">Ver serviços e horários <span aria-hidden="true">↓</span></a>
     </div>
 
     <img
@@ -124,7 +124,7 @@
 
 
   <!-- SERVIÇOS -->
-  <section class="services-showcase">
+  <section class="services-showcase" id="servicos" aria-labelledby="titulo-servicos">
 
     <div class="showcase-head">
 
@@ -143,7 +143,7 @@
 
 
     <div class="showcase-heading">
-      <h2>
+      <h2 id="titulo-servicos">
         NOSSOS <em>SERVIÇOS</em>
       </h2>
 
@@ -161,6 +161,7 @@
       <button
         type="button"
         class="service-card"
+        aria-pressed="false"
         data-service="corte"
       >
         <span class="service-icon">✂</span>
@@ -173,6 +174,7 @@
       <button
         type="button"
         class="service-card"
+        aria-pressed="false"
         data-service="corte-navalhado"
       >
         <span class="service-icon">◒</span>
@@ -185,6 +187,7 @@
       <button
         type="button"
         class="service-card"
+        aria-pressed="false"
         data-service="barba"
       >
         <span class="service-icon">◇</span>
@@ -197,6 +200,7 @@
       <button
         type="button"
         class="service-card"
+        aria-pressed="false"
         data-service="cabelo-barba"
       >
         <span class="service-icon">✦</span>
@@ -209,6 +213,7 @@
       <button
         type="button"
         class="service-card"
+        aria-pressed="false"
         data-service="sobrancelha"
       >
         <span class="service-icon">⌁</span>
@@ -221,6 +226,7 @@
       <button
         type="button"
         class="service-card"
+        aria-pressed="false"
         data-service="combo"
       >
         <span class="service-icon">✂</span>
@@ -235,6 +241,7 @@
       <button
         type="button"
         class="service-card"
+        aria-pressed="false"
         data-service="pigmentacao-cabelo"
       >
         <span class="service-icon">▰</span>
@@ -247,6 +254,7 @@
       <button
         type="button"
         class="service-card"
+        aria-pressed="false"
         data-service="pigmentacao-barba"
       >
         <span class="service-icon">◇</span>
@@ -334,6 +342,7 @@
         <div
           id="servicoEscolhido"
           class="selected-service"
+          aria-live="polite"
         >
           Escolha um serviço acima
         </div>
@@ -374,6 +383,7 @@
 
           <input
             id="clienteTelefone"
+            type="tel"
             autocomplete="tel"
             inputmode="tel"
             placeholder="(48) 9 9999 9999"
@@ -431,6 +441,8 @@
       <div
         id="mensagem"
         class="mensagem"
+        role="status"
+        aria-atomic="true"
       ></div>
 
     </form>
@@ -628,7 +640,7 @@
 <script src="config.js?v=78"></script>
 <script src="firebase-config.js?v=78"></script>
 <script src="icons.js?v=78"></script>
-<script src="firebase-app.js?v=85"></script>
+<script src="firebase-app.js?v=86"></script>
 <script>
 (() => {
   const APP_URL='https://projetosetags.github.io/barbearia/';
@@ -712,7 +724,7 @@
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker
-    .register('sw.js?v=85')
+    .register('sw.js?v=86')
     .catch(() => {});
 }
 </script>
