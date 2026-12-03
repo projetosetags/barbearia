@@ -228,12 +228,14 @@ async function buscarAgendamentoDoCliente(data, telefone){
       .where('data','==',data)
       .get();
 
+    const telefoneConsultado = telefoneLimpo(telefone);
     const ativos = snap.docs
       .map(doc => ({id:doc.id,...doc.data()}))
       .filter(item =>
         !['cancelado','finalizado'].includes(
           String(item.status || '').toLowerCase()
-        )
+        ) &&
+        telefoneLimpo(item.telefone) === telefoneConsultado
       );
 
     if(!ativos.length) return null;
