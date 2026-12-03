@@ -201,6 +201,7 @@ async function salvar(){
     owner_uid:user?.uid||''
   };
   if(!dados.nome||!dados.data||!dados.hora)return alert('Preencha nome, data e horário.');
+  if(!/^\d{2}:(00|30)$/.test(dados.hora))return alert('Escolha um horário em intervalos de 30 minutos (ex.: 15:00 ou 15:30).');
   try{
     if(dados.telefone){
       await db.collection('clientes').doc(idCliente(dados.telefone)).set({nome:dados.nome,telefone:dados.telefone,atualizado_em:firebase.firestore.FieldValue.serverTimestamp(),criado_por:'admin'},{merge:true}).catch(e=>console.warn('Cadastro de cliente não salvo:',e));
@@ -210,19 +211,8 @@ async function salvar(){
     const occNovo=db.collection('ocupacoes').doc(novoId);
 
     if(!id){
-      const tel=dados.telefone;
-      const mesmoDia=await db.collection('agendamentos').where('data','==',dados.data).get();
-      const duplicado=mesmoDia.docs.some(d=>{
-        const x=d.data();
-        return String(x.telefone||'')===tel && !['cancelado'].includes(String(x.status||''));
-      });
-      if(duplicado){
-        alert('Este cliente já possui um agendamento neste dia. Edite o agendamento existente em vez de criar outro.');
-        return;
-      }
-
       const existe=await occNovo.get();
-      if(existe.exists)return alert('Este horário já está ocupado.');
+      if(existe.exists&&(existe.data()||{}).liberada!==true)return alert('Este horário já está ocupado. Escolha outro horário.');
       const batch=db.batch();
       batch.set(refNovo,{...dados,criado_em:firebase.firestore.FieldValue.serverTimestamp(),atualizado_em:firebase.firestore.FieldValue.serverTimestamp()});
       batch.set(occNovo,{agendamento_id:novoId,data:dados.data,hora:dados.hora,barbeiro_id:dados.barbeiro_id,duracao_minutos:dados.duracao_minutos,owner_uid:dados.owner_uid,criado_em:firebase.firestore.FieldValue.serverTimestamp()});
