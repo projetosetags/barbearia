@@ -27,12 +27,12 @@ window.BARBEARIA_CONFIG={
   servicosPadrao:[
     {id:'corte',nome:'Corte',duracao:30,valor:30},
     {id:'corte-navalhado',nome:'Corte navalhado',duracao:30,valor:35},
-    {id:'barba',nome:'Barba',duracao:20,valor:20},
-    {id:'cabelo-barba',nome:'Cabelo / barba',duracao:40,valor:40},
-    {id:'sobrancelha',nome:'Sobrancelha',duracao:10,valor:10},
-    {id:'combo',nome:'Cabelo / barba / sobrancelha',duracao:45,valor:50},
-    {id:'pigmentacao-cabelo',nome:'Pigmentação cabelo',duracao:25,valor:20},
-    {id:'pigmentacao-barba',nome:'Pigmentação barba',duracao:25,valor:15}
+    {id:'barba',nome:'Barba',duracao:30,valor:20},
+    {id:'cabelo-barba',nome:'Cabelo / barba',duracao:30,valor:40},
+    {id:'sobrancelha',nome:'Sobrancelha',duracao:30,valor:10},
+    {id:'combo',nome:'Cabelo / barba / sobrancelha',duracao:30,valor:50},
+    {id:'pigmentacao-cabelo',nome:'Pigmentação cabelo',duracao:30,valor:20},
+    {id:'pigmentacao-barba',nome:'Pigmentação barba',duracao:30,valor:15}
   ],
   planosMensais:[
     {id:'mensal-cabelo',nome:'Mensalista • Cabelo',valor:100},
