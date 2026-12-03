@@ -5,7 +5,7 @@ const EMAIL_LEANDRO='leandro00black@gmail.com';
 const EMAIL_ADMIN='phdbr68@gmail.com';
 const ADMINS=[EMAIL_LEANDRO,EMAIL_ADMIN];
 let db=null,auth=null,modo='hoje',inicioAtual='',fimAtual='',itensAtuais=[],clientesAtuais=[],historicoAgendamentos=[];
-const servicos=(cfg.servicosPadrao||[]).map(s=>({id:s.id,nome:s.nome,valor:Number(s.valor||0),duracao:Number(s.duracao||30)}));
+const servicos=(cfg.servicosPadrao||[]).map(s=>({id:s.id,nome:s.nome,valor:Number(s.valor||0),duracao:30}));
 const planosMensais=cfg.planosMensais||[];
 const moeda=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const iso=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
@@ -17,7 +17,7 @@ function emailDoUsuario(v){const u=String(v||'').normalize('NFD').replace(/[\u03
 function autorizado(v){return ADMINS.includes(String(v||'').toLowerCase())}
 function addDias(data,n){const d=new Date(data+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)}
 function periodoSemana(){const d=new Date();const day=d.getDay();const delta=day===0?-6:1-day;const ini=new Date(d);ini.setDate(d.getDate()+delta);return[iso(ini),iso(new Date(ini.getFullYear(),ini.getMonth(),ini.getDate()+6))]}
-function fimAtendimento(x){const dur=Number(x.duracao_minutos||30);return new Date(`${x.data}T${String(x.hora||'00:00').slice(0,5)}:00-03:00`).getTime()+dur*60000}
+function fimAtendimento(x){const dur=30;return new Date(`${x.data}T${String(x.hora||'00:00').slice(0,5)}:00-03:00`).getTime()+dur*60000}
 function statusVisual(x){if(x.status==='cancelado')return['Cancelado','cancelado'];if(x.status==='finalizado')return['Finalizado','finalizado'];if(x.status==='estimativa')return['Estimativa','estimativa'];return['Agendado','agendado']}
 async function finalizarPassados(itens){const agora=Date.now();const alvos=itens.filter(x=>!['finalizado','cancelado','estimativa'].includes(x.status)&&fimAtendimento(x)<=agora);if(!alvos.length)return false;await Promise.all(alvos.map(x=>db.collection('agendamentos').doc(x.id).update({status:'finalizado'}).catch(console.error)));return true}
 async function consultarPeriodo(ini,fim){let q=db.collection('agendamentos').where('data','>=',ini).where('data','<=',fim);const snap=await q.get();return snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>`${a.data} ${a.hora}`.localeCompare(`${b.data} ${b.hora}`))}
@@ -53,7 +53,7 @@ async function sincronizarOcupacoesExistentes(){
           data:x.data,
           hora,
           barbeiro_id:x.barbeiro_id||'leandro-david',
-          duracao_minutos:Number(x.duracao_minutos||30),
+          duracao_minutos:30,
           owner_uid:x.owner_uid||auth.currentUser?.uid||'',
           liberada:false,
           sincronizado_em:firebase.firestore.FieldValue.serverTimestamp()
@@ -174,7 +174,7 @@ function abrirClientes(){$('modalClientes').classList.remove('hidden');carregarC
 function fecharClientes(){$('modalClientes').classList.add('hidden')}
 function preencherServicos(){const sel=$('editServico');sel.innerHTML=servicos.map(s=>`<option value="${s.id}">${esc(s.nome)}</option>`).join('');const planoSel=$('editPlanoMensal');if(planoSel)planoSel.innerHTML='<option value="">Atendimento avulso</option>'+planosMensais.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)} • ${moeda(p.valor)}/mês</option>`).join('');sel.onchange=()=>{const s=servicos.find(x=>x.id===sel.value);if(planoSel?.value){planoSel.value='';atualizarPlanoModal()}if(s){$('editValor').value=s.valor;$('editDuracao').value=s.duracao}}}
 function abrirNovo(cliente=null){preencherServicos();preencherSelectClientes();$('modalTitulo').textContent=cliente?'Agendar cliente cadastrado':'Cadastrar / agendar cliente';$('editId').value='';$('editNome').value=cliente?.nome||'';$('editTelefone').value=cliente?.telefone||'';$('clienteExistente').value=cliente?.telefone||'';$('editData').value=hoje();$('editHora').value='09:00';$('editStatus').value='pendente';$('editPlanoMensal').value='';$('editMensalistaVisita').value='1';if(servicos[0]){$('editServico').value=servicos[0].id;$('editValor').value=servicos[0].valor;$('editDuracao').value=servicos[0].duracao}atualizarPlanoModal();$('btnExcluir').classList.add('hidden');$('modalAgendamento').classList.remove('hidden');if(cliente?.telefone)prepararPlanoCliente(cliente.telefone)}
-function abrirEdicao(id){const x=itensAtuais.find(i=>i.id===id);if(!x)return;preencherServicos();$('modalTitulo').textContent='Editar agendamento';$('editId').value=id;$('editNome').value=x.nome||'';$('editTelefone').value=x.telefone||'';preencherSelectClientes();$('clienteExistente').value=telLimpo(x.telefone||'');$('editServico').value=x.servico_id||servicos[0]?.id||'';$('editData').value=x.data||hoje();$('editHora').value=String(x.hora||'').slice(0,5);$('editStatus').value=x.status||'pendente';$('editPlanoMensal').value=planoDoAgendamento(x)?.id||'';$('editMensalistaVisita').value=String(planoDoAgendamento(x)?visitaDoAgendamento(x):1).padStart(2,'0');$('editValor').value=Number(x.valor||0);$('editDuracao').value=Number(x.duracao_minutos||30);if(planoDoAgendamento(x))atualizarPlanoModal();else atualizarPlanoModal();$('btnExcluir').classList.remove('hidden');$('modalAgendamento').classList.remove('hidden')}
+function abrirEdicao(id){const x=itensAtuais.find(i=>i.id===id);if(!x)return;preencherServicos();$('modalTitulo').textContent='Editar agendamento';$('editId').value=id;$('editNome').value=x.nome||'';$('editTelefone').value=x.telefone||'';preencherSelectClientes();$('clienteExistente').value=telLimpo(x.telefone||'');$('editServico').value=x.servico_id||servicos[0]?.id||'';$('editData').value=x.data||hoje();$('editHora').value=String(x.hora||'').slice(0,5);$('editStatus').value=x.status||'pendente';$('editPlanoMensal').value=planoDoAgendamento(x)?.id||'';$('editMensalistaVisita').value=String(planoDoAgendamento(x)?visitaDoAgendamento(x):1).padStart(2,'0');$('editValor').value=Number(x.valor||0);$('editDuracao').value=30;if(planoDoAgendamento(x))atualizarPlanoModal();else atualizarPlanoModal();$('btnExcluir').classList.remove('hidden');$('modalAgendamento').classList.remove('hidden')}
 function fecharModal(){$('modalAgendamento').classList.add('hidden')}
 function idReservaAdmin(data,barbeiro,hora){return `${data}_${String(barbeiro||'leandro-david').replace(/[^a-zA-Z0-9_-]/g,'-')}_${String(hora||'').slice(0,5).replace(':','-')}`}
 async function salvar(){
@@ -190,7 +190,7 @@ async function salvar(){
     telefone:$('editTelefone').value.replace(/\D/g,''),
     servico_id:$('editServico').value,
     servico_nome:plano?`${nomeServico} — ${plano.nome} (${moeda(plano.valor)}/mês) • Visita ${visitaTexto}`:nomeServico,
-    duracao_minutos:Number($('editDuracao').value||30),
+    duracao_minutos:30,
     barbeiro_id:'leandro-david',
     data:$('editData').value,
     hora:$('editHora').value,
