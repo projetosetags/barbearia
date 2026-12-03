@@ -83,7 +83,7 @@ async function garantirUsuario(){
     const ocupacao=snapshot.data()||{};
     if(ocupacao.liberada===true)return false;
     const inicioOcupado=minutos(String(ocupacao.hora||'').slice(0,5));
-    const duracaoOcupada=Number(ocupacao.duracao_minutos||30);
+    const duracaoOcupada=30;
     return inicio<inicioOcupado+duracaoOcupada&&inicio+duracao>inicioOcupado;
   }
 
@@ -139,7 +139,7 @@ async function garantirUsuario(){
       // Ela é a fonte correta para esconder horários de TODOS os clientes.
       const snap=await db.collection('ocupacoes').where('data','==',data).where('barbeiro_id','==',barbeiro).get();
       return snap.docs.map(doc=>doc.data()).filter(item=>item.liberada!==true)
-        .map(item=>({inicio:minutos(String(item.hora||'').slice(0,5)),duracao:Number(item.duracao_minutos||30)}))
+        .map(item=>({inicio:minutos(String(item.hora||'').slice(0,5)),duracao:30}))
         .filter(item=>Number.isFinite(item.inicio));
     }catch(e){console.error('Consulta pública de ocupações indisponível',e);throw new Error('AGENDA_INDISPONIVEL')}
   }
@@ -286,8 +286,7 @@ async function horarioOcupadoPorOutro(
   await garantirUsuario();
 
   const novoInicio = minutos(hora);
-  const novaDuracao =
-    Number(servicoAtual()?.duracao_minutos || 30);
+  const novaDuracao = 30;
 
   try{
     const snap = await db
@@ -363,7 +362,7 @@ async function salvarNovoAgendamento(d){
     x => String(x.id) === String(d.servico)
   );
 
-  const duracao = Number(s?.duracao_minutos || 30);
+  const duracao = 30;
   const inicio = minutos(d.hora);
   const agendamentoId =
     idReserva(d.data,d.barbeiro,d.hora);
@@ -438,7 +437,7 @@ async function alterarAgendamento(antigo,d){
   const novoId=idReserva(d.data,d.barbeiro,d.hora);
   const refAntigo=db.collection('agendamentos').doc(antigo.id),refOcupacaoAntiga=db.collection('ocupacoes').doc(antigo.id);
   const refNovo=db.collection('agendamentos').doc(novoId),refOcupacaoNova=db.collection('ocupacoes').doc(novoId);
-  const duracao=Number(s?.duracao_minutos||30),inicio=minutos(d.hora);
+  const duracao=30,inicio=minutos(d.hora);
   const refsConflito=referenciasOcupacoesPossivelmenteConflitantes(d.data,d.barbeiro,inicio,duracao);
   const planoAtual=d.plano||(cfg.planosMensais||[]).find(p=>String(antigo.servico_nome||'').includes(p.nome))||null;
   const visitaAtualTexto=(String(antigo.servico_nome||'').match(/visita\s*0*(\d+)/i)||[])[1]||'01';
