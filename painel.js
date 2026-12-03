@@ -90,7 +90,7 @@ async function carregarHorariosDisponiveisAdmin(horaPreferida=''){
     if(especial.exists){
       const x=especial.data()||{};
       if(x.ativo===true&&x.fechado===true)expediente=null;
-      else if(x.ativo===true&&/^\\d{2}:\\d{2}$/.test(x.inicio||'')&&/^\\d{2}:\\d{2}$/.test(x.fim||'')){
+      else if(x.ativo===true&&/^\d{2}:\d{2}$/.test(x.inicio||'')&&/^\d{2}:\d{2}$/.test(x.fim||'')){
         const [ih,im]=x.inicio.split(':').map(Number),[fh,fm]=x.fim.split(':').map(Number);
         if(fh*60+fm>ih*60+im)expediente={inicio:x.inicio,fim:x.fim};
       }
