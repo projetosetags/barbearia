@@ -1,8 +1,8 @@
-const CACHE = 'leandro-david-v88';
+const CACHE = 'leandro-david-v89';
 const SCOPE = new URL(self.registration.scope);
 const OFFLINE = new URL('offline.html', SCOPE).href;
 const PUBLIC_ASSETS = new Set([
-  'novo-style.css', 'services.css', 'client-brand.css', 'icons.js',
+  'novo-style.css', 'services.css', 'client-brand.css', 'icons.js', 'icone-cliente.svg', 'icone-admin.svg',
   'config.js', 'firebase-config.js', 'firebase-app.js', 'assets/leandro-david.jpg',
   'manifest.json', 'apple-touch-icon.png', 'barbearia-icon-192.jpg',
   'barbearia-icon-512.jpg', 'qr-cliente.svg',
