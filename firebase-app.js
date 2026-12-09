@@ -159,8 +159,8 @@ async function garantirUsuario(){
         const esp=await db.collection('horarios_especiais').doc(data).get();
         if(esp.exists){
           const x=esp.data()||{};
-          if(x.ativo===true&&x.fechado===true)agendaDia=null;
-          else if(x.ativo===true&&/^\\d{2}:\\d{2}$/.test(x.inicio||'')&&/^\\d{2}:\\d{2}$/.test(x.fim||'')&&minutos(x.fim)>minutos(x.inicio))agendaDia={inicio:x.inicio,fim:x.fim};
+          if(x.ativo!==false&&x.fechado===true)agendaDia=null;
+          else if(x.ativo!==false&&/^\\d{2}:\\d{2}$/.test(x.inicio||'')&&/^\\d{2}:\\d{2}$/.test(x.fim||'')&&minutos(x.fim)>minutos(x.inicio))agendaDia={inicio:x.inicio,fim:x.fim};
         }
       }catch(e){console.warn('Horário especial indisponível',e)}
       if(!atual())return;

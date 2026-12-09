@@ -7,11 +7,11 @@ window.BARBEARIA_CONFIG={
   intervalo:30,
   horariosSemana:{
     0:null,
-    1:{inicio:'13:30',fim:'19:30'},
-    2:{inicio:'09:00',fim:'19:30'},
-    3:{inicio:'09:00',fim:'19:30'},
-    4:{inicio:'09:00',fim:'19:30'},
-    5:{inicio:'09:00',fim:'19:30'},
+    1:{inicio:'13:30',fim:'21:00'},
+    2:{inicio:'09:00',fim:'21:00'},
+    3:{inicio:'09:00',fim:'21:00'},
+    4:{inicio:'09:00',fim:'21:00'},
+    5:{inicio:'09:00',fim:'21:00'},
     6:{inicio:'09:00',fim:'17:30'}
   },
   bloqueiosPadrao:{
