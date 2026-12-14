@@ -1,4 +1,4 @@
-const CACHE = 'leandro-david-v96';
+const CACHE = 'leandro-david-v97';
 const SCOPE = new URL(self.registration.scope);
 const OFFLINE = new URL('offline.html', SCOPE).href;
 const PUBLIC_ASSETS = new Set([

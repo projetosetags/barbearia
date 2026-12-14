@@ -18,7 +18,13 @@ window.BARBEARIA_CONFIG={
   horariosEspeciaisFixos:{
     '2026-12-19':{inicio:'09:00',fim:'20:00'},
     '2026-12-21':{inicio:'09:00',fim:'21:00'},
-    '2026-12-28':{inicio:'09:00',fim:'21:00'}
+    '2026-12-28':{inicio:'09:00',fim:'21:00'},
+    // Datas com valor null ficam fechadas e prevalecem sobre o expediente semanal.
+    '2027-01-01':null,
+    '2027-01-02':null,
+    '2027-01-03':null,
+    '2027-01-04':null,
+    '2027-01-05':null
   },
   bloqueiosPadrao:{
     1:[{inicio:'12:00',fim:'13:30',motivo:'Almoço'}],

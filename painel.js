@@ -98,7 +98,7 @@ async function carregarHorariosDisponiveisAdmin(horaPreferida=''){
     }
   }catch(e){console.warn('Não foi possível consultar horário especial',e)}
   const horarioFixo=cfg.horariosEspeciaisFixos?.[data];
-  if(horarioFixo&&!fixadoPeloPainel)expediente=horarioFixo;
+  if(Object.prototype.hasOwnProperty.call(cfg.horariosEspeciaisFixos||{},data)&&(!fixadoPeloPainel||horarioFixo===null))expediente=horarioFixo;
   if(!atual())return;
   if(!expediente){select.innerHTML='<option value="">Fechado neste dia</option>';select.disabled=false;return}
   try{

@@ -165,7 +165,7 @@ async function garantirUsuario(){
         }
       }catch(e){console.warn('Horário especial indisponível',e)}
       const horarioFixo=cfg.horariosEspeciaisFixos?.[data];
-      if(horarioFixo&&!fixadoPeloPainel)agendaDia=horarioFixo;
+      if(Object.prototype.hasOwnProperty.call(cfg.horariosEspeciaisFixos||{},data)&&(!fixadoPeloPainel||horarioFixo===null))agendaDia=horarioFixo;
       if(!atual())return;
       if(!agendaDia){select.innerHTML='<option value="">Fechado neste dia</option>';return}
       const ocupados=await agendamentosOcupados();
