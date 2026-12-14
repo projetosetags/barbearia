@@ -14,6 +14,12 @@ window.BARBEARIA_CONFIG={
     5:{inicio:'09:00',fim:'21:00'},
     6:{inicio:'09:00',fim:'17:30'}
   },
+  // Exceções de fim de ano aplicadas nos dois calendários.
+  horariosEspeciaisFixos:{
+    '2026-12-19':{inicio:'09:00',fim:'20:00'},
+    '2026-12-21':{inicio:'09:00',fim:'21:00'},
+    '2026-12-28':{inicio:'09:00',fim:'21:00'}
+  },
   bloqueiosPadrao:{
     1:[{inicio:'12:00',fim:'13:30',motivo:'Almoço'}],
     2:[{inicio:'12:00',fim:'13:30',motivo:'Almoço'}],

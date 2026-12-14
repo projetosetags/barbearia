@@ -85,17 +85,20 @@ async function carregarHorariosDisponiveisAdmin(horaPreferida=''){
   if(!data){select.innerHTML='<option value="">Escolha uma data</option>';select.disabled=false;return}
   const dia=new Date(data+'T12:00:00').getDay();
   let expediente=cfg.horariosSemana?.[dia];
+  let fixadoPeloPainel=false;
   try{
     const especial=await db.collection('horarios_especiais').doc(data).get();
     if(especial.exists){
       const x=especial.data()||{};
-      if(x.ativo!==false&&x.fechado===true)expediente=null;
+      if(x.ativo!==false&&x.fechado===true){expediente=null;fixadoPeloPainel=x.fixado_pelo_painel===true}
       else if(x.ativo!==false&&/^\d{2}:\d{2}$/.test(x.inicio||'')&&/^\d{2}:\d{2}$/.test(x.fim||'')){
         const [ih,im]=x.inicio.split(':').map(Number),[fh,fm]=x.fim.split(':').map(Number);
-        if(fh*60+fm>ih*60+im)expediente={inicio:x.inicio,fim:x.fim};
+        if(fh*60+fm>ih*60+im){expediente={inicio:x.inicio,fim:x.fim};fixadoPeloPainel=x.fixado_pelo_painel===true}
       }
     }
   }catch(e){console.warn('Não foi possível consultar horário especial',e)}
+  const horarioFixo=cfg.horariosEspeciaisFixos?.[data];
+  if(horarioFixo&&!fixadoPeloPainel)expediente=horarioFixo;
   if(!atual())return;
   if(!expediente){select.innerHTML='<option value="">Fechado neste dia</option>';select.disabled=false;return}
   try{
@@ -176,7 +179,7 @@ function txtHora(m){return `${String(Math.floor(m/60)).padStart(2,'0')}:${String
 async function carregarBloqueios(data){try{const snap=await db.collection('bloqueios').where('data','==',data).get();return snap.docs.map(d=>({id:d.id,...d.data()}))}catch(e){console.warn('Bloqueios indisponíveis',e);return[]}}
 async function bloquearHorario(){const data=$('bloqData').value,inicio=$('bloqInicio').value,fim=$('bloqFim').value,motivo=$('bloqMotivo').value.trim()||'Indisponível';if(!data||!inicio||!fim||fim<=inicio)return alert('Informe data, início e fim do bloqueio.');try{const id=`${data}_${inicio.replace(':','-')}_${fim.replace(':','-')}`;await db.collection('bloqueios').doc(id).set({data,inicio,fim,motivo,barbeiro_id:'leandro-david',criado_em:firebase.firestore.FieldValue.serverTimestamp()});await renderBloqueios();alert('Horário bloqueado para clientes.')}catch(e){console.error(e);alert('Não foi possível bloquear. Verifique as regras do Firebase.')}}
 async function renderBloqueios(){const data=$('bloqData')?.value;if(!data)return;const itens=await carregarBloqueios(data),box=$('listaBloqueios');box.innerHTML=itens.length?itens.sort((a,b)=>a.inicio.localeCompare(b.inicio)).map(x=>`<div class="block-row"><span><b>${esc(x.inicio)}–${esc(x.fim)}</b> • ${esc(x.motivo)}</span><button class="btn danger" data-unblock="${x.id}">Liberar</button></div>`).join(''):'<div class="empty">Nenhum horário bloqueado neste dia.</div>';box.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=async()=>{await db.collection('bloqueios').doc(b.dataset.unblock).delete();renderBloqueios()})}
-async function liberarAlmoco(){const data=$('libData').value;if(!data)return alert('Escolha a data.');try{await db.collection('liberacoes').doc(data).set({data,periodos:[{inicio:'12:00',fim:'13:30'}],barbeiro_id:'leandro-david',atualizado_em:firebase.firestore.FieldValue.serverTimestamp()});alert('Almoço liberado excepcionalmente neste dia.')}catch(e){console.error(e);alert('Não foi possível liberar o almoço. Verifique as regras do Firebase.')}}
+async function liberarAlmoco(){const data=$('libData').value;if(!data)return alert('Escolha a data.');try{await db.collection('liberacoes').doc(data).set({data,periodos:[{inicio:'12:00',fim:'13:30'}],barbeiro_id:'leandro-david',fixado_pelo_painel:true,atualizado_em:firebase.firestore.FieldValue.serverTimestamp()});alert('Almoço liberado excepcionalmente neste dia.')}catch(e){console.error(e);alert('Não foi possível liberar o almoço. Verifique as regras do Firebase.')}}
 async function salvarHorarioEspecial(){const data=$('espData').value,inicio=$('espInicio').value,fim=$('espFim').value;if(!data||!inicio||!fim||fim<=inicio)return alert('Informe data, início e fim.');try{await db.collection('horarios_especiais').doc(data).set({data,inicio,fim,ativo:true,fechado:false,barbeiro_id:'leandro-david',atualizado_em:firebase.firestore.FieldValue.serverTimestamp()});alert('Horário especial salvo. Neste dia o app poderá oferecer horários até '+fim+'.')}catch(e){console.error(e);alert('Não foi possível salvar o horário especial. Verifique as regras do Firebase.')}}
 function idCliente(tel){return 'tel_'+telLimpo(tel)}
 async function carregarClientes(){
