@@ -1,0 +1,12 @@
+{
+  "name": "ZenFit Itapirubá · Pousada e gestão",
+  "short_name": "ZenFit Itapirubá",
+  "description": "Vitrine da pousada e controle local de reservas e serviços.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffdf8",
+  "theme_color": "#173f35",
+  "icons": []
+}
